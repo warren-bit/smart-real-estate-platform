@@ -40,7 +40,7 @@ def clean_floor_size(value_str):
 
 import hashlib
 
-def extract_source_listing_id(link):
+def extract_property24_source_listing_id(link):
     """Extracts the numeric listing ID from a property URL."""
 
     if not link or link == "N/A":
@@ -49,17 +49,19 @@ def extract_source_listing_id(link):
     match = re.search(r'-(\d+)$', path)
     return match.group(1) if match else None
 
+def extract_kpc_source_listing_id(link):
+    """Extracts the numeric listing ID from a property URL."""
+    m = re.search(r'/(\d+)-[^/?]+/?$', link or "")
+    return m.group(1) if m else None
+
 def generate_content_hash(listing):
     """Generates a unique hash for a listing based on its key attributes"""
 
-    key = (
-        str(listing.get('title') or '') +
-        str(listing.get('price_raw') or '') +
-        str(listing.get('location') or '') +
-        str(listing.get('bedrooms') or '') +
-        str(listing.get('bathrooms') or '')
-    )
-    return hashlib.md5(key.encode("utf-8")).hexdigest()
+    parts = [listing.get('source'), listing.get('link'), listing.get('title'),
+             listing.get('price'), listing.get('location'), listing.get('bedrooms'),
+             listing.get('bathrooms'), listing.get('floor_size'), listing.get('excerpt')]
+    text = '|'.join('' if p is None else str(p) for p in parts)
+    return hashlib.md5(text.encode("utf-8")).hexdigest()
 
 def clean_listing(listing):
     """Cleans a single listing dictionary and returns a cleaned dictionary"""
@@ -70,8 +72,6 @@ def clean_listing(listing):
         'title': listing.get('title'),
         'source': listing.get('source'),
         'price_raw': listing.get('price'),
-        # 'price': price,
-        # 'price_flag': price_flag,
         'region': listing.get('region'),
         'location': listing.get('location'),
         'constituency': get_constituency(listing.get('location')),
@@ -79,11 +79,9 @@ def clean_listing(listing):
         'bedrooms': clean_numeric(listing.get('bedrooms')),
         'bathrooms': clean_numeric(listing.get('bathrooms')),
         'floor_size_raw': listing.get('floor_size'),
-        # 'floor_size': floor_size,
-        # 'floor_size_flag': floor_size_flag,
         'excerpt': listing.get('excerpt'),
         'link': listing.get('link'),
-        'source_listing_id': extract_source_listing_id(listing.get('link')),
+        'source_listing_id': extract_property24_source_listing_id(listing.get('link')) if listing.get('source') == 'property24' else extract_kpc_source_listing_id(listing.get('link')),
         'content_hash': generate_content_hash(listing),
         'scraped_at': listing.get('scraped_at'),
     }
